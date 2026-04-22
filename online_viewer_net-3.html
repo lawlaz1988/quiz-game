@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Relaxing Grammar Quest</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #fdf6e3; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #5c4b37; }
+    #container { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 90%; max-width: 700px; text-align: center; border: 1px solid #e1d1b3; }
+    .question-text { font-size: 1.15em; font-weight: bold; margin-bottom: 20px; color: #3d3122; }
+    
+    .small-picture { 
+      width: 100px; height: 100px; background: #fff; border: 2px solid #8e735b; border-radius: 50%; margin: 0 auto 15px; 
+      display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 2em; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    .opt-btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #dcd0c0; border-radius: 10px; cursor: pointer; background: #fcfaf7; text-align: left; transition: 0.3s; font-size: 1em; color: #5c4b37; }
+    .opt-btn:hover { background: #f1e6d5; border-color: #8e735b; }
+    
+    #feedback { margin-top: 20px; padding: 15px; border-radius: 10px; text-align: left; font-size: 0.95em; line-height: 1.5; border-left: 6px solid; }
+    .correct-msg { background: #e8f5e9; color: #2e7d32; border-color: #4caf50; }
+    .wrong-msg { background: #fff1f1; color: #b71c1c; border-color: #f44336; }
+    
+    .milestone { background: #8e735b; color: white; padding: 30px; border-radius: 15px; margin: 20px 0; }
+    .hidden { display: none; }
+    .nav-btn { background: #8e735b; color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; margin-top: 20px; font-weight: bold; }
+    .nav-btn:disabled { background: #dcd0c0; cursor: not-allowed; }
+    #progress { color: #a18e78; font-size: 0.85em; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+  <!-- Relaxing background music -->
+  <audio id="bgm" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" type="audio/mpeg">
+  </audio>
+
+  <div id="container">
+    <!-- Login Screen -->
+    <div id="login">
+      <h2>✨ Relaxing Grammar Quest</h2>
+      <p>Enter the password to begin your journey:</p>
+      <input type="password" id="pwd" style="padding:12px; margin-bottom:15px; width: 220px; border-radius: 8px; border:1px solid #dcd0c0;"><br>
+      <button class="nav-btn" onclick="checkPwd()">Start Quiz & Music</button>
+    </div>
+
+    <!-- Motivational Milestone Overlay -->
+    <div id="motivational-screen" class="hidden">
+      <div class="milestone">
+        <h2 id="motivational-title">Great Progress!</h2>
+        <p id="motivational-text">You are doing an amazing job. Keep that focus!</p>
+        <button class="nav-btn" onclick="resumeQuiz()">Continue Quest</button>
+      </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz" class="hidden">
+      <div id="progress">Step 1 / 50</div>
+      <div id="visual-area"></div>
+      <div id="question-container"></div>
+      <div id="feedback" class="hidden"></div>
+      <div style="display: flex; justify-content: space-between;">
+        <button id="prev-btn" class="nav-btn" onclick="prevQuestion()" disabled>Previous</button>
+        <button id="next-btn" class="nav-btn" onclick="nextQuestion()" disabled>Next</button>
+      </div>
+    </div>
+
+    <!-- Final Result -->
+    <div id="result" class="hidden">
+      <h1>Quest Finished!</h1>
+      <div id="score-display"></div>
+      <button class="nav-btn" onclick="location.reload()">Begin Again</button>
+    </div>
+  </div>
+
+  <script>
+    let password = "manman";
+    let currentQuestion = 0;
+    let score = 0;
+    const userAnswers = new Array(50).fill(null);
+
+    // Motivational messages
+    const motivations = [
+      {title: "Fantastic Start!", text: "You've finished 10 questions. Your brain is getting stronger!"},
+      {title: "Grammar Master!", text: "20 questions down! You have a great eye for detail."},
+      {title: "Halfway There!", text: "30 questions completed. Take a deep breath and keep going!"},
+      {title: "Almost Done!", text: "40 questions! You are truly mastering these concepts."},
+      {title: "The Final Stretch!", text: "Only 10 questions left. You've got this!"}
+    ];
+
+    const questions = [
+      // 1-13 Standard Questions (Sources 1, 2, 3)
+      {q:"The simple form of the present tense is used to show:", options:["Things happening right now", "Things done repeatedly", "Things done once in the past"], answer:1, why: "Source 1 states the simple form shows things done repeatedly and likely to be done again."},
+      {q:"In 'Settareh is singing', what indicates it's happening right now?", options:["The simple form", "The longer form", "The past tense"], answer:1, why: "The longer form indicates something is happening right now [1]."},
+      {q:"The 'longer form' of a verb is created using a helping verb and a:", options:["Noun", "Present participle", "Preposition"], answer:1, why: "It is formed from a helping verb and the present participle of the main verb [1]."},
+      {q:"Look at the phrase 'Settareh is singing'. What is the helping verb?", options:["Settareh", "is", "singing"], answer:1, why: "The source labels 'is' as the helping verb [1]."},
+      {q:"What is the -ing form (e.g., sticking, singing) called in the longer form?", options:["Helping verb", "Present participle", "Adjective"], answer:1, why: "The -ing form is known as the present participle [1]."},
+      {q:"Where are fairy stories usually set according to the text?", options:["In modern cities", "Long, long ago", "In space"], answer:1, why: "They are often set long, long ago or once upon a time [1]."},
+      {q:"'Chinye cleans the house every day.' This is an example of:", options:["Simple form", "Longer form", "Future form"], answer:0, why: "This is a repeated action, which uses the simple form [1]."},
+      {q:"'Her sisters are sticking hairpins into her.' This represents:", options:["A repeated habit", "Action happening right now", "A past memory"], answer:1, why: "The 'are sticking' form shows it's happening now [1]."},
+      {q:"Select the correct helping verb for plural subjects: 'Sisters ____ teasing her.'", options:["is", "are", "am"], answer:1, why: "Plural subjects require 'are' in the longer form [1]."},
+      {q:"Select the correct helping verb for singular subjects: 'Yeh-Shen ____ feeding her fish.'", options:["is", "are", "am"], answer:0, why: "Singular subjects require 'is' in the longer form [1]."},
+      
+      {q:"'Their' is used as a:", options:["Adverb of place", "Possessive adjective", "Contraction"], answer:1, why: "'Their' shows possession or ownership [2]."},
+      {q:"'There' is used as a:", options:["Possessive adjective", "Adverb of place", "Contraction"], answer:1, why: "'There' describes a location or place [2]."},
+      {q:"'They're' is the short way to write:", options:["They were", "They are", "They there"], answer:1, why: "It is the contraction of 'they are' [2]."},
+
+      // 14, 15, 16 - UPDATED: Asked in a different way, not shuffled
+      {
+        q: "Look at the small picture of the shoelace. Which definition applies to this 'bow'?", 
+        icon: "🎀", 
+        label: "Shoelace",
+        options: ["Definition 1: A knot with two curved parts used for shoes", "Definition 2: A tool for violins", "Definition 3: A weapon for arrows"], 
+        answer: 0, 
+        why: "This matches definition 1: a knot used to tie shoes or as decoration [2]."
+      },
+      {
+        q: "Look at the small picture of the violin. Which definition applies to this 'bow'?", 
+        icon: "🎻", 
+        label: "Instrument",
+        options: ["Definition 1: A shoe knot", "Definition 2: Wood with hair used to play music", "Definition 3: A curved wood for arrows"], 
+        answer: 1, 
+        why: "This matches definition 2: wood with hair used for musical instruments [2]."
+      },
+      {
+        q: "Look at the small picture of the archer. Which definition applies to this 'bow'?", 
+        icon: "🏹", 
+        label: "Archery",
+        options: ["Definition 1: A shoe knot", "Definition 2: A violin tool", "Definition 3: Curved wood with string for shooting arrows"], 
+        answer: 2, 
+        why: "This matches definition 3: curved wood with string for shooting arrows [2]."
+      },
+
+      // 17-50 Mixed Review (Source 1, 2, 3)
+      {q:"Homophones are words that sound similar but have different:", options:["Meanings only", "Spellings and meanings", "Volumes"], answer:1, why: "Source 2 defines them as having different spellings and meanings."},
+      {q:"Homonyms are words that are spelt the same and sound the same but have different:", options:["Pronunciations", "Meanings", "Origins"], answer:1, why: "Source 2 defines them as having different meanings."},
+      {q:"Which word can mean 'moving water' or a 'hand gesture'?", options:["Well", "Wave", "Plot"], answer:1, why: "'Wave' is a homonym listed in Source 2."},
+      {q:"Which word can mean 'healthy' or a 'hole for water'?", options:["Spring", "Match", "Well"], answer:2, why: "'Well' is a homonym listed in Source 2."},
+      {q:"A group of words working together WITHOUT a verb is a:", options:["Clause", "Phrase", "Adverb"], answer:1, why: "Source 3 defines a phrase as not containing a verb."},
+      {q:"A group of words working together WITH a verb is a:", options:["Phrase", "Clause", "Adjective"], answer:1, why: "Source 3 defines a clause as containing a verb."},
+      {q:"'The girl with ragged, dirty clothes' is an example of an:", options:["Adjective phrase", "Adjective clause", "Adverb clause"], answer:0, why: "It describes the girl and has no verb, making it an adjective phrase [3]."},
+      {q:"'The girl who had braids' is an example of an:", options:["Adjective phrase", "Adjective clause", "Adverb phrase"], answer:1, why: "It contains the verb 'had', making it an adjective clause [3]."},
+      {q:"Adverbial clauses explain when, where, or ____ an action happened.", options:["why", "how", "who"], answer:1, why: "Source 3 states they explain when, where, or how."},
+      {q:"'She swept the floor while she sang' is an adverbial:", options:["Phrase", "Clause"], answer:1, why: "Because it contains the verb 'sang' [3]."},
+      {q:"'She swept the floor with energy' is an adverbial:", options:["Phrase", "Clause"], answer:0, why: "Because it has no verb [3]."},
+      {q:"Phrases and clauses add variety and ____ to sentences.", options:["Detail", "Length", "Loudness"], answer:0, why: "They add variety and detail [3]."},
+      {q:"Identify: 'With an evil gleam in her eyes'.", options:["Phrase", "Clause"], answer:0, why: "No verb is present, so it is a phrase [3]."},
+      {q:"Identify: 'After Chine finished her work'.", options:["Phrase", "Clause"], answer:1, why: "It contains the verb 'finished', so it is a clause [3]."},
+      {q:"A homonym that means a storyline or a piece of land is:", options:["Plot", "Well", "Wave"], answer:0, why: "'Plot' is a homonym in Source 2."},
+      {q:"Which homonym can mean 'correct' or a 'direction'?", options:["Right", "Spring", "Match"], answer:0, why: "'Right' is a homonym in Source 2."},
+      {q:"'Spring' can mean a season or a:", options:["Hole", "Coil of metal", "Fire starter"], answer:1, why: "'Spring' is a homonym in Source 2."},
+      {q:"In 'Settareh is singing', what is 'singing'?", options:["Helping verb", "Present participle", "Subject"], answer:1, why: "It is the present participle of the main verb [1]."},
+      {q:"Present tense story synopsis effect is studied in:", options:["Source 1", "Source 2", "Source 3"], answer:0, why: "Tense changes are discussed in Source 1."},
+      {q:"'they're' is used in which sentence?", options:["I want to go ____.", "____ going to the park.", "It is ____ book."], answer:1, why: "'They're' (They are) fits '____ going to the park' [2]."},
+      {q:"Use 'there' in which sentence?", options:["____ shoes are red.", "Look over ____!", "____ happy today."], answer:1, why: "'There' indicates a place [2]."},
+      {q:"Use 'their' in which sentence?", options:["____ dog is barking.", "____ is a cat.", "____ eating lunch."], answer:0, why: "'Their' shows ownership [2]."},
+      {q:"'with energy and enthusiasm' is used as an:", options:["Adjective", "Adverb"], answer:1, why: "It describes how she swept (an action) [3]."},
+      {q:"'while she sang to herself' describes:", options:["Who she is", "When/How she swept"], answer:1, why: "It is an adverbial clause describing the action [3]."},
+      {q:"Verb 'to have' practice is mentioned in:", options:["Source 1", "Source 3"], answer:1, why: "Source 3 mentions doing the same with 'to have'."},
+      {q:"'Yeh-Shen visits her fish' shows:", options:["Repeated action", "Current action"], answer:0, why: "Simple form shows repeated actions [1]."},
+      {q:"'Her sisters are sticking hairpins' shows:", options:["Repeated action", "Current action"], answer:1, why: "Longer form shows current action [1]."},
+      {q:"Phrases and clauses add detail to:", options:["Nouns only", "Sentences"], answer:1, why: "They add variety and detail to sentences [3]."},
+      {q:"Homonyms like 'match' mean:", options:["Same spelling", "Same spelling/sound, different meaning"], answer:1, why: "Defined in Source 2."},
+      {q:"Definition 2 of 'bow' uses hair from:", options:["Cats", "Horses (implied hair stretch)", "Music"], answer:1, why: "Specifically for playing musical instruments [2]."},
+      {q:"Definition 3 of 'bow' uses curved wood and:", options:["Hair", "String", "Glue"], answer:1, why: "It uses string fixed to both ends [2]."},
+      {q:"'After Chine finished her work' is used with:", options:["Yeh-Shen", "Chinye's stepmother"], answer:1, why: "The sentence mentions her stepmother [3]."},
+      {q:"Adverbial clauses say when, where, or how the ____ happened.", options:["Action", "Noun", "Phrase"], answer:0, why: "They describe the action [3]."},
+      {q:"The word 'match' is a:", options:["Homophone", "Homonym"], answer:1, why: "It is listed in the homonym section [2]."}
+    ];
+
+    function checkPwd(){
+      if(document.getElementById("pwd").value === password){
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("quiz").classList.remove("hidden");
+        document.getElementById("bgm").play();
+        showQuestion();
+      } else { alert("Wrong password! Try again."); }
+    }
+
+    function showQuestion(){
+      let q = questions[currentQuestion];
+      document.getElementById("progress").innerText = `Step ${currentQuestion + 1} / ${questions.length}`;
+      let qContainer = document.getElementById("question-container");
+      let visualArea = document.getElementById("visual-area");
+      
+      // Update visual area for bow questions
+      if (q.icon) {
+        visualArea.innerHTML = `<div class="small-picture"><i>${q.icon}</i><span style="font-size: 0.4em;">${q.label}</span></div>`;
+      } else {
+        visualArea.innerHTML = "";
+      }
+
+      qContainer.innerHTML = `<p class="question-text">${q.q}</p>`;
+      q.options.forEach((opt, i) => {
+        let btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.className = "opt-btn";
+        if (userAnswers[currentQuestion] === i) btn.style.background = "#f1e6d5";
+        btn.onclick = () => checkAnswer(i);
+        qContainer.appendChild(btn);
+      });
+
+      const feedback = document.getElementById("feedback");
+      if (userAnswers[currentQuestion] !== null) {
+        showFeedback(userAnswers[currentQuestion]);
+        document.getElementById("next-btn").disabled = false;
+      } else {
+        feedback.classList.add("hidden");
+        document.getElementById("next-btn").disabled = true;
+      }
+      document.getElementById("prev-btn").disabled = currentQuestion === 0;
+    }
+
+    function checkAnswer(i){
+      if (userAnswers[currentQuestion] === null) {
+        userAnswers[currentQuestion] = i;
+        if(i === questions[currentQuestion].answer) score++;
+        showQuestion();
+      }
+    }
+
+    function showFeedback(i) {
+      const q = questions[currentQuestion];
+      const feedback = document.getElementById("feedback");
+      feedback.classList.remove("hidden");
+      const isCorrect = i === q.answer;
+      feedback.className = isCorrect ? "correct-msg" : "wrong-msg";
+      feedback.innerHTML = `<strong>${isCorrect ? "✅ Splendid!" : "❌ Not quite."}</strong><br>
+                            <em>Right Answer: ${q.options[q.answer]}</em><br>
+                            ${q.why}`;
+    }
+
+    function nextQuestion(){
+      const milestoneIdx = (currentQuestion + 1) / 10 - 1;
+      
+      if (Number.isInteger(milestoneIdx) && milestoneIdx < motivations.length && milestoneIdx >= 0) {
+        showMilestone(milestoneIdx);
+      } else if(currentQuestion < questions.length - 1){
+        currentQuestion++;
+        showQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function showMilestone(idx) {
+      document.getElementById("quiz").classList.add("hidden");
+      document.getElementById("motivational-screen").classList.remove("hidden");
+      document.getElementById("motivational-title").innerText = motivations[idx].title;
+      document.getElementById("motivational-text").innerText = motivations[idx].text;
+    }
+
+    function resumeQuiz() {
+      document.getElementById("motivational-screen").classList.add("hidden");
+      document.getElementById("quiz").classList.remove("hidden");
+      currentQuestion++;
+      showQuestion();
+    }
+
+    function prevQuestion(){
+      if(currentQuestion > 0){
+        currentQuestion--;
+        showQuestion();
+      }
+    }
+
+    function finishQuiz(){
+      document.getElementById("quiz").classList.add("hidden");
+      let result = document.getElementById("result");
+      result.classList.remove("hidden");
+      document.getElementById("score-display").innerHTML = `
+        <h2 style="font-size: 3em;">${score} / 50</h2>
+        <p>You have completed the grammar journey!</p>
+      `;
+    }
+  </script>
+</body>
+</html>
